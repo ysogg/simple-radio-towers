@@ -24,9 +24,11 @@ internal fun sendLinks(plugin: RadioTowersPlugin, p: Player, here: Transceiver) 
     if (links.isEmpty()) p.sendMessage(Component.text(" Hears nobody on this frequency.", NamedTextColor.GRAY))
     for (link in links) {
         val other = plugin.transceiver(link.fromId) ?: continue
-        val report = plugin.propagation.report(here, other)
+        val relay = link.via?.let { plugin.transceiver(it) }
+        val report = if (link.via == null) plugin.propagation.report(here, other) else null
         p.sendMessage(Component.text(
             " ${Text.bar(link.strength)} ${Text.percent(link.strength)} ${other.label}" +
+                (relay?.let { ": relayed via ${it.label}" } ?: "") +
                 (report?.let {
                     ": ${it.distance.toInt()} of ${it.reach.toInt()} blocks reach, obstacles x${"%.2f".format(it.obstruction)}, " +
                         "gain here x${"%.2f".format(it.gainHere)} / there x${"%.2f".format(it.gainThere)}" +

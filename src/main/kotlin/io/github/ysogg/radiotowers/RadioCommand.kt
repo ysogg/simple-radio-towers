@@ -27,7 +27,7 @@ class RadioCommand(private val plugin: RadioTowersPlugin) : BasicCommand {
                 val p = sender as? Player ?: return Text.error(sender, "Only players can do that.")
                 val radio = service.target(p) ?: return Text.error(p, "Look at a radio first (or use one, then run the command).")
                 val rest = args.drop(1).joinToString(" ").trim()
-                val changes = sub in setOf("freq", "tune", "mic", "volume", "play", "skip", "pause", "stop", "loop")
+                val changes = sub in setOf("freq", "tune", "mic", "relay", "volume", "play", "skip", "pause", "stop", "loop")
                 if (changes && !service.canConfigure(p, radio)) return Text.error(p, "Only ${radio.ownerName} can change this radio.")
                 when (sub) {
                     "menu", "open" -> plugin.menu.open(p, radio)
@@ -37,6 +37,11 @@ class RadioCommand(private val plugin: RadioTowersPlugin) : BasicCommand {
                         val on = when (rest.lowercase()) { "on", "true" -> true; "off", "false" -> false; else -> !radio.micOn }
                         service.setMic(radio, on)
                         Text.ok(p, "Microphone ${if (on) "on: people near the radio are on the air" else "off"}.")
+                    }
+                    "relay" -> {
+                        val on = when (rest.lowercase()) { "on", "true" -> true; "off", "false" -> false; else -> !radio.relay }
+                        service.setRelay(radio, on)
+                        Text.ok(p, "Relay ${if (on) "on: everything heard on ${Settings.formatMhz(radio.frequencyKhz)} is re-sent" else "off"}.")
                     }
                     "volume" -> {
                         val v = rest.removeSuffix("%").toIntOrNull() ?: return Text.error(p, "Usage: /radio volume <0-200>")
@@ -68,7 +73,11 @@ class RadioCommand(private val plugin: RadioTowersPlugin) : BasicCommand {
 
     private fun info(p: Player, radio: Radio) {
         Text.info(p, "\"${radio.name}\" (id ${radio.id}, owner ${radio.ownerName}) at ${radio.coords()}")
-        p.sendMessage(Component.text(" Frequency ${Settings.formatMhz(radio.frequencyKhz)}, mic ${if (radio.micOn) "on" else "off"}, volume ${radio.volume}%", NamedTextColor.GRAY))
+        p.sendMessage(Component.text(
+            " Frequency ${Settings.formatMhz(radio.frequencyKhz)}, mic ${if (radio.micOn) "on" else "off"}, " +
+                "relay ${if (radio.relay) "on" else "off"}, volume ${radio.volume}%",
+            NamedTextColor.GRAY,
+        ))
         val antenna = radio.antenna
         p.sendMessage(Component.text(
             when {
@@ -88,6 +97,7 @@ class RadioCommand(private val plugin: RadioTowersPlugin) : BasicCommand {
             "/radio info" to "antenna, links and signal strengths",
             "/radio freq <MHz>" to "tune (e.g. /radio freq 101.5)",
             "/radio mic [on|off]" to "broadcast voices near the radio",
+            "/radio relay [on|off]" to "re-send everything heard on the frequency",
             "/radio volume <0-200>" to "speaker volume",
             "/radio play <link|search>" to "queue YouTube / Spotify / SoundCloud / streams",
             "/radio skip | pause | stop | loop | queue" to "control the music",
@@ -121,11 +131,11 @@ class RadioCommand(private val plugin: RadioTowersPlugin) : BasicCommand {
 
     override fun suggest(source: CommandSourceStack, args: Array<String>): Collection<String> {
         val admin = source.sender.hasPermission(RadioService.PERM_ADMIN)
-        val subs = listOf("help", "menu", "info", "freq", "mic", "volume", "play", "skip", "pause", "stop", "loop", "queue", "scan") +
+        val subs = listOf("help", "menu", "info", "freq", "mic", "relay", "volume", "play", "skip", "pause", "stop", "loop", "queue", "scan") +
             if (admin) listOf("give", "reload") else emptyList()
         return when {
             args.size <= 1 -> subs.filter { it.startsWith(args.getOrElse(0) { "" }.lowercase()) }
-            args[0].equals("mic", true) && args.size == 2 -> listOf("on", "off")
+            (args[0].equals("mic", true) || args[0].equals("relay", true)) && args.size == 2 -> listOf("on", "off")
             args[0].equals("give", true) && admin && args.size == 2 -> Bukkit.getOnlinePlayers().map { it.name }.filter { it.startsWith(args[1], true) }
             args[0].equals("give", true) && admin && args.size == 3 -> listOf("radio", "coax", "portable")
             else -> emptyList()

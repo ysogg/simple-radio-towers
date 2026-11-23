@@ -8,6 +8,7 @@ import io.github.ysogg.radiotowers.data.Radio
 import io.github.ysogg.radiotowers.data.Transceiver
 import io.github.ysogg.radiotowers.portable.PortableRadio
 import org.bukkit.World
+import java.util.PriorityQueue
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -32,8 +33,8 @@ data class Station(
     val skipRadius: Double,
 )
 
-/** One path a receiver hears: from [fromId] at [strength] (0..1). */
-data class Link(val fromId: String, val strength: Double)
+/** One path a receiver hears: from [fromId] at [strength] (0..1), through the relay [via] when not heard directly. */
+data class Link(val fromId: String, val strength: Double, val via: String? = null)
 
 /** The breakdown shown to players. */
 data class LinkReport(
@@ -55,6 +56,7 @@ data class LinkReport(
  * altitude above sea level. A dipole has gain 1 in every direction; a yagi has more gain ahead and less behind,
  * sharper with more elements. Obstruction is e^-(loss x blocks of ground/buildings/foliage on the straight path).
  * Signal strength is 1 - (distance / reach)^2, so links stay clean most of the way and fade near the edge.
+ * Radios in relay mode pass on everything they hear; a relayed path's strength is the product of its hops.
  */
 class Propagation(private val plugin: RadioTowersPlugin) {
     private val terrain = TerrainCache(plugin)
@@ -69,22 +71,55 @@ class Propagation(private val plugin: RadioTowersPlugin) {
 
     /** Works out every link from the antennas as last scanned (towers are re-read by [TowerWatcher] when they change). */
     fun update() {
-        val all = plugin.store.radios().mapNotNull { station(it) } + plugin.portableRadios.active().mapNotNull { station(it) }
+        val radios = plugin.store.radios()
+        val all = radios.mapNotNull { station(it) } + plugin.portableRadios.active().mapNotNull { station(it) }
         stations = all.associateBy { it.radioId }
+        val relays = radios.filter { it.relay }.mapTo(HashSet()) { it.id }
         val budget = intArrayOf(settings.maxChunkLoadsPerUpdate)
         val table = HashMap<String, MutableList<Link>>()
         all.groupBy { it.worldId to it.frequencyKhz }.values.forEach { group ->
             if (group.size < 2) return@forEach
             val world = plugin.server.getWorld(group[0].worldId) ?: return@forEach
+            val direct = HashMap<String, MutableList<Link>>()
             for (i in group.indices) for (j in i + 1 until group.size) {
                 val a = group[i]; val b = group[j]
                 val report = evaluate(world, a, b, budget) ?: continue
                 if (report.strength <= 0.0) continue
-                table.getOrPut(b.radioId) { ArrayList() }.add(Link(a.radioId, report.strength))
-                table.getOrPut(a.radioId) { ArrayList() }.add(Link(b.radioId, report.strength))
+                direct.getOrPut(b.radioId) { ArrayList() }.add(Link(a.radioId, report.strength))
+                direct.getOrPut(a.radioId) { ArrayList() }.add(Link(b.radioId, report.strength))
             }
+            if (group.none { it.radioId in relays }) table.putAll(direct)
+            else group.forEach { relayRoutes(it.radioId, direct, relays, table) }
         }
         routes = table
+    }
+
+    /**
+     * Adds to [table] the best path from [origin] to every station that hears it, directly or through relays.
+     * Each hop multiplies the strength. Every receiver mixes each origin once, so relays on one frequency can't echo.
+     */
+    private fun relayRoutes(origin: String, direct: Map<String, List<Link>>, relays: Set<String>, table: HashMap<String, MutableList<Link>>) {
+        val strength = hashMapOf(origin to 1.0)
+        val via = HashMap<String, String>()
+        val settled = HashSet<String>()
+        val queue = PriorityQueue<Pair<String, Double>>(compareByDescending { it.second })
+        queue += origin to 1.0
+        while (true) {
+            val (node, s) = queue.poll() ?: break
+            if (!settled.add(node)) continue
+            if (node != origin) {
+                table.getOrPut(node) { ArrayList() }.add(Link(origin, s, via[node]))
+                if (node !in relays) continue
+            }
+            for (link in direct[node].orEmpty()) {
+                val next = link.fromId
+                val ns = s * link.strength
+                if (next in settled || ns <= (strength[next] ?: 0.0)) continue
+                strength[next] = ns
+                if (node == origin) via.remove(next) else via[next] = node
+                queue += next to ns
+            }
+        }
     }
 
     fun clear() {

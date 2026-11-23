@@ -81,6 +81,15 @@ class RadioMenu(private val plugin: RadioTowersPlugin) : Listener {
             "Turn on to talk over the radio: anyone within" to NamedTextColor.GRAY,
             "${"%.0f".format(s.micRange)} blocks is picked up (needs Simple Voice Chat)." to NamedTextColor.GRAY,
         ))
+        inv.setItem(SLOT_RELAY, if (radio.relay) icon(
+            Material.REPEATER, "Relay: ON", NamedTextColor.GREEN,
+            "Re-sends everything it hears on" to NamedTextColor.GRAY,
+            "${Settings.formatMhz(radio.frequencyKhz)}, extending its range. Click to turn off." to NamedTextColor.GRAY,
+        ) else icon(
+            Material.REPEATER, "Relay: OFF", NamedTextColor.RED,
+            "Turn on to re-send everything this radio" to NamedTextColor.GRAY,
+            "hears on its frequency, like a repeater tower." to NamedTextColor.GRAY,
+        ))
         inv.setItem(SLOT_VOLUME, icon(
             Material.NOTE_BLOCK, "Speaker volume: ${radio.volume}%", NamedTextColor.AQUA,
             "Left-click: +10   Right-click: -10" to NamedTextColor.GRAY,
@@ -195,6 +204,7 @@ class RadioMenu(private val plugin: RadioTowersPlugin) : Listener {
                 service.disconnect(radio)?.let { service.give(p, it); Text.info(p, "Unplugged the coax.") }
             }
             SLOT_MIC -> service.setMic(radio, !radio.micOn)
+            SLOT_RELAY -> service.setRelay(radio, !radio.relay)
             SLOT_VOLUME -> service.setVolume(radio, when {
                 event.isShiftClick -> if (radio.volume == 0) 100 else 0
                 event.click == ClickType.RIGHT -> radio.volume - 10
@@ -236,10 +246,11 @@ class RadioMenu(private val plugin: RadioTowersPlugin) : Listener {
         private const val SLOT_FREQ = 13
         private const val SLOT_UP = 15
         private const val SLOT_UP_BIG = 16
-        private const val SLOT_ANTENNA = 19
-        private const val SLOT_MIC = 21
-        private const val SLOT_VOLUME = 23
-        private const val SLOT_SIGNAL = 25
+        private const val SLOT_ANTENNA = 18
+        private const val SLOT_MIC = 20
+        private const val SLOT_RELAY = 22
+        private const val SLOT_VOLUME = 24
+        private const val SLOT_SIGNAL = 26
         private val QUEUE_PREVIEW = listOf(28, 29, 30, 31, 32, 33, 34)
         private const val SLOT_NOW = 36
         private const val SLOT_ADD = 38

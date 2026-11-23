@@ -79,6 +79,12 @@ class RadioService(private val plugin: RadioTowersPlugin) {
 
     fun setVolume(radio: Radio, volume: Int) { radio.volume = volume.coerceIn(0, 200); store.markDirty() }
 
+    fun setRelay(radio: Radio, on: Boolean) {
+        radio.relay = on
+        store.markDirty()
+        plugin.propagation.update()
+    }
+
     // ---- coax ----
 
     /** What a player holding a coax cable has clicked first: a radio, or a mast block. */

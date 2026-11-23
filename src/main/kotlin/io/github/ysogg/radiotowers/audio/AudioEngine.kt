@@ -12,7 +12,8 @@ import kotlin.math.sqrt
  * The 50 Hz audio clock. Every 20 ms it:
  *  1. builds each radio's outgoing frame from the voices its microphone picked up plus its media player,
  *  2. mixes, for each radio someone is standing near, everything it hears on its frequency (per the
- *     propagation table), adds static for weak links, and plays it through that radio's speaker.
+ *     propagation table, which already includes paths through relays), adds static for weak links, and plays it
+ *     through that radio's speaker.
  *
  * Runs on its own thread rather than the server tick, because ticks are 50 ms and audio needs 20 ms frames.
  */
@@ -210,6 +211,9 @@ class AudioEngine(private val plugin: RadioTowersPlugin) {
         // 2. What each radio plays.
         val routes = plugin.propagation.routes
         for (sa in stations.values) {
+            if (plugin.store.radio(sa.radioId)?.relay == true && routes[sa.radioId]?.any { stations[it.fromId]?.txFrame != null } == true) {
+                sa.lastTxAt = now
+            }
             val speaker = sa.speaker
             if (speaker == null || !sa.audible) {
                 if (sa.sending) { sa.sending = false; sa.receiving = false; sa.dsp.reset() }

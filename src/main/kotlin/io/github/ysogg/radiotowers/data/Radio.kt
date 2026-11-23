@@ -65,6 +65,8 @@ class Radio(
     /** Why the antenna is not usable, for the menu; null when it is fine or there is no cable. */
     @Volatile var antennaProblem: String? = null
     @Volatile var loopMedia: Boolean = false
+    /** Retransmits everything it receives on its frequency. */
+    @Volatile var relay: Boolean = false
 
     fun world(): World? = Bukkit.getWorld(worldId)
 

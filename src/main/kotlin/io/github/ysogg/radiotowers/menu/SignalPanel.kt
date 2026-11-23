@@ -31,7 +31,8 @@ class SignalPanel(private val plugin: RadioTowersPlugin) {
         heard.take(8).forEach { link ->
             val other = plugin.transceiver(link.fromId) ?: return@forEach
             val onAir = plugin.audio.isOnAir(other.id)
-            lore += "${Text.bar(link.strength)} ${Text.percent(link.strength)} ${kindIcon(other)} ${other.label}${if (onAir) "  (on air)" else ""}" to
+            val via = link.via?.let { plugin.transceiver(it) }?.let { " via ${it.label}" } ?: ""
+            lore += "${Text.bar(link.strength)} ${Text.percent(link.strength)} ${kindIcon(other)} ${other.label}$via${if (onAir) "  (on air)" else ""}" to
                 (if (onAir) NamedTextColor.GREEN else NamedTextColor.GRAY)
         }
         lore += "Click to scan the band for towers and" to NamedTextColor.DARK_GRAY
@@ -70,7 +71,11 @@ class SignalPanel(private val plugin: RadioTowersPlugin) {
     }
 
     private fun kindIcon(t: Transceiver): String = when (t) {
-        is Radio -> if (t.antenna != null) "[Tower]" else "[Radio]"
+        is Radio -> when {
+            t.relay -> "[Relay]"
+            t.antenna != null -> "[Tower]"
+            else -> "[Radio]"
+        }
         is PortableRadio -> "[Portable]"
         else -> ""
     }

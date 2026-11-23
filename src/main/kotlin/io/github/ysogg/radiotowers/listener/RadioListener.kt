@@ -96,10 +96,10 @@ class RadioListener(private val plugin: RadioTowersPlugin) : Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onEntityExplode(event: EntityExplodeEvent) = destroyByExplosion(event.blockList())
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onBlockExplode(event: BlockExplodeEvent) = destroyByExplosion(event.blockList())
 
     @EventHandler(ignoreCancelled = true)

@@ -89,6 +89,7 @@ class RadioStore(private val plugin: JavaPlugin) {
                     createdAt = s.getLong("created"),
                 )
                 radio.loopMedia = s.getBoolean("loop")
+                radio.relay = s.getBoolean("relay")
                 s.getConfigurationSection("cable")?.let { c -> radio.cable = Cable(BlockPos(c.getInt("x"), c.getInt("y"), c.getInt("z"))) }
                 val queue = s.getMapList("queue").mapNotNull { m ->
                     val q = m["query"] as? String ?: return@mapNotNull null
@@ -124,6 +125,7 @@ class RadioStore(private val plugin: JavaPlugin) {
             yaml.set("$p.mic", r.micOn)
             yaml.set("$p.volume", r.volume)
             yaml.set("$p.loop", r.loopMedia)
+            yaml.set("$p.relay", r.relay)
             yaml.set("$p.created", r.createdAt)
             r.cable?.let { c ->
                 yaml.set("$p.cable.x", c.attach.x); yaml.set("$p.cable.y", c.attach.y); yaml.set("$p.cable.z", c.attach.z)

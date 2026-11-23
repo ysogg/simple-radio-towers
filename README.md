@@ -109,6 +109,7 @@ Right-click a radio to open its panel:
 
 - **Tune** with the -1 / -0.1 / +0.1 / +1 MHz buttons, or click the frequency to type one in. The band is 87.5-108.0 MHz by default.
 - **Microphone**: when it's on, every player talking (with voice chat) within 4 blocks of the radio goes out on its frequency. Two radios with their mics on make a two-way link, like a pair of portable radios.
+- **Relay**: when it's on, the radio re-sends everything it hears on its frequency, so stations too far apart to hear each other can talk through it. A single can hop through multiple relay stations but each hop multiplies the signal strength so weak links propagate bad signals down the chain. Relay paths show in **Signal** and `/radio info` as "via <relay>".
 - **Speaker volume**, from 0 to 200%. Each player can also adjust a **Radios** slider in their voice chat settings.
 - **Signal** lists who you can hear and how well. Click it to scan the whole band for stations that are on the air, then click a result to tune to it.
 - **Music**: click *Add music* and paste a link, or type words to search YouTube. The radio broadcasts the queue on its frequency, and you can pause, skip, loop or clear it. The queue survives restarts.
@@ -132,7 +133,7 @@ A portable radio is one that stays in your inventory and plays while it's in eit
   - tuning buttons, or click the frequency to type one in
   - mic mode and volume
   - an estimate of its range
-  - the same **Signal** button as a radio: it lists who you can hear on your frequency with signal bars, and clicking it **scans the whole band** for towers and portable radios on the air, marked `[Tower]`, `[Radio]` or `[Portable]`. Click a result to tune to it.
+  - the same **Signal** button as a radio: it lists who you can hear on your frequency with signal bars, and clicking it **scans the whole band** for towers and portable radios on the air, marked `[Tower]`, `[Relay]`, `[Radio]` or `[Portable]`. Click a result to tune to it.
 - **Item:** its settings (frequency, volume, mic mode) are stored on the item, so it keeps them when stored or handed to someone else. Rename it in an anvil to set its call sign; otherwise others see it as "<your name>'s portable radio". It can't be placed as a block.
 - **Scans:** a station shows up as "on the air" for 15 seconds after it last transmitted, so a portable radio appears in scans while its holder is talking.
 
@@ -140,7 +141,7 @@ A portable radio is one that stays in your inventory and plays while it's in eit
 
 `/radio` (aliases `/radios`, `/srt`) acts on the radio you're looking at, or else the one you used last:
 
-`menu`, `info`, `freq <MHz>`, `mic [on|off]`, `volume <0-200>`, `play <link|search>`, `skip`, `pause`, `stop`, `loop`, `queue`, `scan`.
+`menu`, `info`, `freq <MHz>`, `mic [on|off]`, `relay [on|off]`, `volume <0-200>`, `play <link|search>`, `skip`, `pause`, `stop`, `loop`, `queue`, `scan`.
 Admins also get `give <player> <radio|coax|portable> [n]` and `reload`.
 
 `/portable` (aliases `/portableradio`, `/pr`) acts on the portable radio in your hand: `menu` (the default), `freq <MHz>`, `mode <ptt|open|off>`, `volume <0-200>`, `scan`, `info`.
