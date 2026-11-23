@@ -1,0 +1,15 @@
+# Normalize text files to LF in the repository.
+* text=auto
+
+# Shell scripts must keep LF or they won't run on Linux/macOS.
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Windows batch files need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never touch line endings or diff as text.
+*.jar binary
+*.png binary
+*.ogg binary

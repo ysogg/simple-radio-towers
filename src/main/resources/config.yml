@@ -1,0 +1,173 @@
+# SimpleRadioTowers configuration
+#
+# Radios need Simple Voice Chat (server plugin + client mod) to be heard. Everything else works without it.
+
+radios:
+  # textures.minecraft.net hash for the radio head. Default: "Old Radio" (public-domain head database).
+  head-texture: "845f47923ca8d757aa555e15b32961210f4d402d82783181bb1138a26d140ddc"
+  # Crafting recipes for the Radio and the Coax Cable.
+  recipes-enabled: true
+  # Only the owner (or an admin) can break a radio.
+  only-owner-can-break: false
+  # Only the owner (or an admin) can tune, change the mic/volume, wire or queue music. Anyone can always listen.
+  only-owner-can-configure: false
+  # How many radios one player may own (0 = no limit).
+  max-per-player: 0
+
+band:
+  # The tuning range and step. Radios only hear radios on exactly the same frequency.
+  min-mhz: 87.5
+  max-mhz: 108.0
+  step-mhz: 0.1
+  # Where new radios start.
+  default-mhz: 100.0
+
+speaker:
+  # How far from a radio its speaker can be heard (voice chat distance, in blocks).
+  range: 24
+  # Starting volume for new radios, in percent (0-200).
+  default-volume: 100
+
+microphone:
+  # A radio with its mic on broadcasts every player talking within this many blocks of it.
+  range: 4
+  # New radios start with the mic on. Off is safer: nobody broadcasts by accident.
+  default-on: false
+
+portable-radio:
+  # A handheld radio, active while held in either hand. It talks to radios and to other portable radios on the
+  # same frequency; its settings (frequency, volume, mic mode) are stored on the item.
+  # textures.minecraft.net hash for the item. Default: a handheld radio head from the public-domain head database.
+  head-texture: "7243bebf61cc5c4ae45387521fc37fead106cd0be780115b8ae790af8db8b3c0"
+  # A portable radio counts as a tower this tall, at the holder's eyes (and gets the hill-top bonus like towers do).
+  # 3 => 48 x sqrt(3) = ~83 blocks of reach share: two portable radios on flat open ground hear each other at ~166 blocks.
+  antenna-height: 3
+  # How far other players nearby can hear a portable radio's speaker. The holder always hears it.
+  # 0 = only the holder hears it.
+  speaker-range: 6
+  # Mic mode for a new portable radio: push-to-talk (sneak to talk), open-mic, or receive-only.
+  default-mode: push-to-talk
+  # Show frequency and transmit/receive status above the hotbar while holding one.
+  action-bar: true
+
+antenna:
+  # Tallest tower that counts; taller ones still work but don't reach further.
+  max-height: 96
+  # Elements (crosswise lightning-rod pieces on the boom) a yagi needs before it beams forward: a reflector,
+  # a driven element and at least one director. With fewer it has no directors and is a weak antenna that
+  # only hears along its boom. More elements = more gain and a narrower beam (up to yagi-max-elements).
+  yagi-min-elements: 3
+  yagi-max-elements: 10
+  # Longest boom counted, in blocks each side of the mast.
+  yagi-max-boom: 16
+
+cable:
+  # Longest coax run from radio to mast, in blocks.
+  max-length: 32
+  # Signal lost per block of coax (0.004 = 0.4%, so a 32-block run keeps ~87%).
+  loss-per-block: 0.004
+
+propagation:
+  # How often links are worked out (seconds). Towers are re-checked only when blocks around them change.
+  update-seconds: 5
+  # Each end of a link contributes horizon-factor x sqrt(tower height) blocks of reach (the radio-horizon rule).
+  # Two 16-block dipole towers: 48 x 4 + 48 x 4 = 384 blocks.
+  horizon-factor: 48
+  # Height above sea level counts this much toward tower height, so hill-top towers reach further.
+  elevation-weight: 0.25
+  # Reach of a radio with no antenna wired up (it can still hear another radio right next to it).
+  no-antenna-reach: 8
+  # Reach is multiplied by e^-(loss x blocks): every block of ground or buildings on the straight path
+  # between the antennas costs obstruction-loss-per-block, every block of leaves foliage-loss-per-block.
+  # 0.03 means ~25 solid blocks halve the reach; a hill in the way blocks the link.
+  obstruction-loss-per-block: 0.03
+  foliage-loss-per-block: 0.008
+  yagi:
+    # Gain straight ahead = 1 + gain-per-element x elements (3 elements: 1.75x reach, 6: 2.5x).
+    gain-per-element: 0.25
+    # Gain straight behind.
+    back-gain: 0.35
+    # Extra forward gain for elements that get steadily shorter toward the front (0.15 = +15%).
+    taper-bonus: 0.15
+    # A yagi without directors: gain along its boom (both ways). It drops to nothing side-on.
+    no-director-gain: 0.8
+  # Chunks along a path that aren't loaded are read in the background (never generated).
+  # This caps how many are read per update.
+  max-chunk-loads-per-update: 24
+
+audio:
+  # Band-limit received audio so it sounds like it came over the air.
+  radio-filter: true
+  # Hiss that grows as the signal weakens, and dropouts near the edge of range.
+  static: true
+  # A short burst of static when a transmission ends.
+  squelch-tail: true
+  # Loudness of music and of voices going out over the air.
+  media-gain: 0.8
+  voice-gain: 1.4
+
+# Media settings need a server restart (/radio reload doesn't restart the players).
+media:
+  # Most songs one radio can have queued.
+  max-queue: 200
+  # SoundCloud, Bandcamp, Vimeo, Twitch and direct links to audio files / internet radio streams.
+  other-sources: true
+  # ---------------------------------------------------------------------------------------------------------------
+  # YouTube. Playback goes through the youtube-source library built into the plugin jar. The console shows
+  # its version at startup ("YouTube: youtube-source <version>, clients ...").
+  #
+  # When YouTube breaks playback (it does now and then), the console says why for each client, e.g.
+  #   Radio k3m9xq couldn't play "Song": YouTube refused it (Client [IOS] failed: ...; Client [WEB] failed: ...)
+  # The fix is usually one of:
+  #   1. Different clients below (restart only).
+  #   2. A newer youtube-source build (rebuild: ./gradlew build -PyoutubeSource=<version>).
+  #   3. Signing in (oauth, below) as a last resort.
+  # README.md, "Keeping YouTube working", has a symptom table and step-by-step update instructions.
+  # Your settings here carry over unchanged when you update.
+  # ---------------------------------------------------------------------------------------------------------------
+  youtube:
+    enabled: true
+
+    # Which YouTube clients to use, in order. Each request (search, video, playlist, playback) tries them in
+    # order until one works. Leave empty for the built-in default, which follows plugin updates:
+    #   MUSIC, WEB, IOS, ANDROID_VR
+    #   (MUSIC: ytmsearch searches, WEB: ytsearch searches + videos, IOS: plays audio, ANDROID_VR: playlists)
+    # To override, list them, e.g. clients: [MUSIC, WEB, IOS, ANDROID_VR]
+    # Available: MUSIC, WEB, MWEB, WEB_EMBEDDED, IOS, ANDROID, ANDROID_MUSIC, ANDROID_VR, TV
+    # Keep MUSIC and WEB before IOS: IOS returns empty searches, which stops the search there.
+    clients: []
+
+    # Text typed into "Add music" (and Spotify songs) is searched with this:
+    #   "ytmsearch:" = YouTube Music (songs, cleaner matches)   "ytsearch:" = regular YouTube
+    search-prefix: "ytmsearch:"
+
+    # LAST RESORT: sign in to YouTube. Only if the console shows "Sign in to confirm you're not a bot", or 403s
+    # that a newer youtube-source build doesn't fix.
+    # Use a THROWAWAY Google account: YouTube can ban accounts used this way.
+    #   1. Set enabled: true and restart.
+    #   2. The console shows a google.com/device link and a code: open it and sign in.
+    #   3. The console then logs a refresh token: paste it into refresh-token, so you don't have to sign in again.
+    # Signing in adds the TV client automatically (it's the only client that uses the sign-in).
+    oauth:
+      enabled: false
+      refresh-token: ""
+
+    # Advanced; leave empty unless youtube-source's README tells you to use them.
+    # A poToken + visitorData pair, for the WEB client.
+    po-token: ""
+    visitor-data: ""
+    # A yt-cipher server (github.com/kikkia/yt-cipher), for clients with scrambled links (WEB, MWEB, TV). The default
+    # IOS client doesn't need one. For example your own, or the public https://cipher.kikkia.dev/.
+    # Empty = the built-in decoder, which often lags behind YouTube's changes ("Must find sig function" errors).
+    remote-cipher:
+      url: ""
+      password: ""
+
+  spotify:
+    enabled: true
+    # Spotify doesn't allow streaming its audio, so Spotify songs are played from YouTube by name.
+    # Without credentials, public links are read from Spotify's embed page (first ~100 songs of a playlist).
+    # For full playlists, create a free app at developer.spotify.com and paste its id and secret here.
+    client-id: ""
+    client-secret: ""
+    max-tracks: 200

@@ -1,0 +1,14 @@
+name: SimpleRadioTowers
+version: '${version}'
+main: io.github.ysogg.radiotowers.RadioTowersPlugin
+# Servers older than this refuse to load the plugin, so it stays at the oldest supported version.
+api-version: '26.1'
+description: Build radio towers and broadcast voices and music between radios, through Simple Voice Chat.
+softdepend: [voicechat]
+permissions:
+  radiotowers.use:
+    description: Place and use radios, wire towers and use the /radio command.
+    default: true
+  radiotowers.admin:
+    description: Change anyone's radios, ignore radio limits, give items and reload.
+    default: op
