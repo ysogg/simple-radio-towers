@@ -89,7 +89,7 @@ Shift-click the antenna button in the radio's panel to unplug it.
 For a link from tower A to tower B:
 
 ```
-reach = (term(A) + term(B)) x gain(A toward B) x gain(B toward A) x coax loss x obstruction
+reach = (term(A) + term(B)) x gain(A toward B) x gain(B toward A) x coax loss x obstruction x rain
 term  = horizon-factor (48) x sqrt(height + 0.25 x height of the base above sea level)
 signal = 1 - (distance / reach)^2
 ```
@@ -98,6 +98,7 @@ signal = 1 - (distance / reach)^2
 - A **yagi** with N elements has a forward gain of `1 + 0.25 x N` (3 elements: 1.75x), times 1.15 when the elements taper, and a backward gain of 0.35. More elements and a longer boom make the beam narrower. Two tapered 3-element yagis pointed at each other reach about 4x as far as dipoles.
 - A **yagi without directors** has a gain of 0.8 straight along its boom (both ways), falling to nothing side-on.
 - **Obstruction**: the straight line between the two antennas is walked block by block against the world's heightmaps. Every block of ground or buildings it passes through costs about 3% of the reach, and leaves cost less. A hill or mountain in the way blocks the link. Chunks along the path that aren't loaded are read in the background, without generating anything.
+- **Rain** costs 2% of the reach while it's raining.
 - A radio with **no antenna** still reaches about 16 blocks to another antenna-less radio.
 - Weak signals sound weak: hiss grows as the signal fades, and near the edge of range the audio drops out. When a transmission ends you hear a short burst of squelch static.
 

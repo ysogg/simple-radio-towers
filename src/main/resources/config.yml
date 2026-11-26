@@ -82,6 +82,8 @@ propagation:
   # 0.03 means ~25 solid blocks halve the reach; a hill in the way blocks the link.
   obstruction-loss-per-block: 0.03
   foliage-loss-per-block: 0.008
+  # Reach lost while it's raining (0.02 = 2%).
+  rain-loss: 0.02
   yagi:
     # Gain straight ahead = 1 + gain-per-element x elements (3 elements: 1.75x reach, 6: 2.5x).
     gain-per-element: 0.25

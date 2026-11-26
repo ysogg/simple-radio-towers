@@ -30,6 +30,7 @@ class ReceiverDsp {
     private var noiseState = 0.0
     private var dropoutFrames = 0
     private var tailFrames = 0
+    private var tailSample = 0
     private var tailLevel = 0.0
 
     // The strength we actually play, eased toward the link's real strength so a portable radio stepping behind a
@@ -92,17 +93,20 @@ class ReceiverDsp {
     }
 
     /** Call when the signal stops; the next few frames from [tail] are the squelch "kssh". */
-    fun startTail() { tailFrames = TAIL_FRAMES }
+    fun startTail() { tailFrames = TAIL_FRAMES; tailSample = 0 }
 
     fun hasTail(): Boolean = tailFrames > 0
 
     fun tail(out: IntArray, filter: Boolean) {
         val rnd = ThreadLocalRandom.current()
-        val fade = tailFrames.toDouble() / TAIL_FRAMES
         tailFrames--
+        val total = TAIL_FRAMES * FRAME_SAMPLES
         for (i in out.indices) {
+            val attack = (tailSample.toDouble() / TAIL_ATTACK_SAMPLES).coerceAtMost(1.0)
+            val envelope = attack * (1.0 - tailSample.toDouble() / total).pow(3)
+            tailSample++
             noiseState = noiseState * 0.4 + (rnd.nextDouble() * 2 - 1) * 0.6
-            val s = noiseState * tailLevel * 2.2 * fade
+            val s = noiseState * tailLevel * 2.2 * envelope
             out[i] += (if (filter) filterSample(s) else s).toInt()
         }
     }
@@ -125,7 +129,8 @@ class ReceiverDsp {
     }
 
     companion object {
-        private const val TAIL_FRAMES = 7
+        private const val TAIL_FRAMES = 18
+        private const val TAIL_ATTACK_SAMPLES = 240
 
         /** Seconds for the heard strength to get ~63% of the way to a weaker / stronger signal. */
         private const val FADE_WORSE_SECONDS = 0.8

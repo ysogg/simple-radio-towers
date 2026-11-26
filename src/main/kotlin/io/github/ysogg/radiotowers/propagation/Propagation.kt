@@ -50,11 +50,12 @@ data class LinkReport(
 /**
  * The link model, recomputed every few seconds on the main thread from each tower's last-scanned antenna:
  *
- * reach = (term(A) + term(B)) x gain(A toward B) x gain(B toward A) x cable(A) x cable(B) x obstruction
+ * reach = (term(A) + term(B)) x gain(A toward B) x gain(B toward A) x cable(A) x cable(B) x obstruction x rain
  *
  * term = horizon-factor x sqrt(effective height), the radio-horizon rule; a mountain-top tower counts part of its
  * altitude above sea level. A dipole has gain 1 in every direction; a yagi has more gain ahead and less behind,
  * sharper with more elements. Obstruction is e^-(loss x blocks of ground/buildings/foliage on the straight path).
+ * Rain is 1 - rain-loss while it's raining in the world, otherwise 1.
  * Signal strength is 1 - (distance / reach)^2, so links stay clean most of the way and fade near the edge.
  * Radios in relay mode pass on everything they hear; a relayed path's strength is the product of its hops.
  */
@@ -190,7 +191,8 @@ class Propagation(private val plugin: RadioTowersPlugin) {
         val distance = sqrt(dx * dx + dy * dy + dz * dz)
         val gainFrom = gain(from.antenna, dx, dz)
         val gainTo = gain(to.antenna, -dx, -dz)
-        val unobstructed = (from.term + to.term) * gainFrom * gainTo * from.cableFactor * to.cableFactor
+        val rain = if (world.hasStorm()) 1.0 - settings.rainLoss else 1.0
+        val unobstructed = (from.term + to.term) * gainFrom * gainTo * from.cableFactor * to.cableFactor * rain
         if (unobstructed <= 0.0) return null
         if (distance >= unobstructed) return LinkReport(0.0, distance, unobstructed, gainTo, gainFrom, 1.0, false)
         val (obstruction, provisional) = lineOfSight(world, from, to, budget)

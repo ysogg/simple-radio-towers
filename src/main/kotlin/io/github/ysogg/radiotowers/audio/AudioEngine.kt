@@ -6,6 +6,8 @@ import java.util.UUID
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.LockSupport
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sqrt
 
 /**
@@ -40,6 +42,8 @@ class AudioEngine(private val plugin: RadioTowersPlugin) {
         var mediaFrame: ShortArray? = null
         var sending = false
         var receiving = false
+        var lastSample = 0
+        var releaseFrames = 0
         val dsp = ReceiverDsp()
     }
 
@@ -255,13 +259,37 @@ class AudioEngine(private val plugin: RadioTowersPlugin) {
             if (o != null) {
                 val vol = station.volume / 100f
                 if (vol != 1f) for (i in o.indices) o[i] = (o[i] * vol).toInt()
-                speaker.send(clip(o))
+                val pcm = clip(o)
+                speaker.send(pcm)
+                sa.lastSample = pcm.last().toInt()
+                sa.releaseFrames = RELEASE_FRAMES
                 sa.sending = true
             } else if (sa.sending) {
-                speaker.flush()
-                sa.sending = false
+                if (sa.releaseFrames > 0) {
+                    speaker.send(release(sa))
+                    sa.releaseFrames--
+                } else {
+                    speaker.flush()
+                    sa.sending = false
+                }
             }
         }
+    }
+
+    /**
+     * Eases the speaker from its last sample to silence, then sends silence so the Opus encoder's lookahead drains
+     * before the stream is flushed. Stopping mid-waveform otherwise clicks.
+     */
+    private fun release(sa: StationAudio): ShortArray {
+        val out = ShortArray(FRAME_SAMPLES)
+        val from = sa.lastSample
+        if (from != 0) {
+            for (i in 0 until RELEASE_RAMP_SAMPLES) {
+                out[i] = (from * (1.0 + cos(PI * (i + 1) / RELEASE_RAMP_SAMPLES)) / 2.0).toInt().toShort()
+            }
+            sa.lastSample = 0
+        }
+        return out
     }
 
     private fun clip(mix: IntArray): ShortArray {
@@ -286,6 +314,8 @@ class AudioEngine(private val plugin: RadioTowersPlugin) {
         private const val FRAME_NANOS = 20_000_000L
         private const val MAX_VOICE_FRAMES = 10
         private const val PREBUFFER_FRAMES = 2
+        private const val RELEASE_FRAMES = 3
+        private const val RELEASE_RAMP_SAMPLES = 240
         /** How long after its last transmission a station still shows up in scans as on the air. */
         private const val ON_AIR_MS = 15_000L
     }
