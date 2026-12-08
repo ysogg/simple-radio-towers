@@ -97,7 +97,7 @@ class ReceiverDsp {
 
     fun hasTail(): Boolean = tailFrames > 0
 
-    fun tail(out: IntArray, filter: Boolean) {
+    fun tail(out: IntArray, filter: Boolean, gain: Double = 1.0) {
         val rnd = ThreadLocalRandom.current()
         tailFrames--
         val total = TAIL_FRAMES * FRAME_SAMPLES
@@ -106,7 +106,7 @@ class ReceiverDsp {
             val envelope = attack * (1.0 - tailSample.toDouble() / total).pow(3)
             tailSample++
             noiseState = noiseState * 0.4 + (rnd.nextDouble() * 2 - 1) * 0.6
-            val s = noiseState * tailLevel * 2.2 * envelope
+            val s = noiseState * tailLevel * 2.2 * envelope * gain
             out[i] += (if (filter) filterSample(s) else s).toInt()
         }
     }

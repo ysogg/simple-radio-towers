@@ -29,7 +29,7 @@ class AudioEngine(private val plugin: RadioTowersPlugin) {
         var started = false
     }
 
-    private class StationAudio(val radioId: String) {
+    private class StationAudio(val radioId: String, val portable: Boolean = false) {
         val voices = ConcurrentHashMap<UUID, VoiceBuffer>()
         @Volatile var speaker: Speaker? = null
         @Volatile var audible = false
@@ -104,7 +104,7 @@ class AudioEngine(private val plugin: RadioTowersPlugin) {
         }
         for (portableRadio in plugin.portableRadios.active()) {
             ids += portableRadio.id
-            val sa = stations.getOrPut(portableRadio.id) { StationAudio(portableRadio.id) }
+            val sa = stations.getOrPut(portableRadio.id) { StationAudio(portableRadio.id, portable = true) }
             sa.audible = true
             if (sa.speaker == null && voice != null) {
                 sa.speaker = runCatching { voice.createHandheldSpeaker(portableRadio.holder, plugin.settings.portableRadioSpeakerRange) }
@@ -247,7 +247,7 @@ class AudioEngine(private val plugin: RadioTowersPlugin) {
             }
             if (out == null && sa.dsp.hasTail()) {
                 out = IntArray(FRAME_SAMPLES)
-                sa.dsp.tail(out, settings.radioFilter)
+                sa.dsp.tail(out, settings.radioFilter, if (sa.portable) PORTABLE_TAIL_GAIN else 1.0)
             }
             // Its own programme, straight from the source (people standing by the studio radio hear it clean).
             sa.mediaFrame?.let { m ->
@@ -316,6 +316,7 @@ class AudioEngine(private val plugin: RadioTowersPlugin) {
         private const val PREBUFFER_FRAMES = 2
         private const val RELEASE_FRAMES = 3
         private const val RELEASE_RAMP_SAMPLES = 240
+        private const val PORTABLE_TAIL_GAIN = 0.3
         /** How long after its last transmission a station still shows up in scans as on the air. */
         private const val ON_AIR_MS = 15_000L
     }

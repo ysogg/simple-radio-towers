@@ -115,11 +115,11 @@ data class Settings(
                 yagiMaxElements = c.getInt("antenna.yagi-max-elements", 10).coerceIn(3, 32),
                 yagiMaxBoom = c.getInt("antenna.yagi-max-boom", 16).coerceIn(2, 64),
 
-                cableMaxLength = c.getDouble("cable.max-length", 32.0).coerceIn(2.0, 128.0),
-                cableLossPerBlock = c.getDouble("cable.loss-per-block", 0.004).coerceIn(0.0, 0.05),
+                cableMaxLength = c.getDouble("cable.max-length", 40.0).coerceIn(2.0, 128.0),
+                cableLossPerBlock = c.getDouble("cable.loss-per-block", 0.003).coerceIn(0.0, 0.05),
 
                 updateSeconds = c.getInt("propagation.update-seconds", 5).coerceIn(1, 120),
-                horizonFactor = c.getDouble("propagation.horizon-factor", 48.0).coerceAtLeast(1.0),
+                horizonFactor = c.getDouble("propagation.horizon-factor", 55.2).coerceAtLeast(1.0),
                 elevationWeight = c.getDouble("propagation.elevation-weight", 0.25).coerceIn(0.0, 4.0),
                 noAntennaReach = c.getDouble("propagation.no-antenna-reach", 8.0).coerceAtLeast(0.0),
                 obstructionLossPerBlock = c.getDouble("propagation.obstruction-loss-per-block", 0.03).coerceIn(0.0, 1.0),

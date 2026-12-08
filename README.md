@@ -41,7 +41,7 @@ Shaped craftingrecipes (`radios.recipes-enabled` in the config). Players unlock 
 
 ## Building a tower
 
-The **mast** is a straight vertical column of **iron bars, copper bars, or chains** (any oxidation, waxed or not). Then you add one of two antennas.
+The **mast** is a straight vertical column of **iron bars, copper bars, chains** (any oxidation, waxed or not), **walls or fences**. Then you add one of two antennas.
 
 **Vertical dipole**: two upright lightning rods stacked on the top of the mast. Same strength in every direction.
 This is the easier tower to make and is good for general broadcasts.
@@ -50,11 +50,11 @@ This is the easier tower to make and is good for general broadcasts.
    |  <- lightning rod
    |  <- lightning rod
    #
-   #  <- bars / chain
+   #  <- bars / chain / wall / fence
    #
 ```
 
-**Yagi**: a horizontal **boom** of bars or chains on the mast, with perpendicular **elements** made of lightning rods. 
+**Yagi**: a horizontal **boom** of mast blocks on the mast, with perpendicular **elements** made of lightning rods. 
 It focuses the beam in one direction. This antenna is used to increase gain in a specific direction.
 
 - **Elements** are lightning rods laid across the boom, flat or upright, with the same number of rods on each side of the boom. Leave gaps between them if you like.
@@ -80,7 +80,7 @@ Seen from above, an end-mounted and a center-mounted 5-element yagi, both beamin
 ```
 
 Once you have an **antenna** built **connect** it to a **radio** with a **coax cable**. Right-click any block of the mast, then right-click the radio (or the radio then any block of the mast) and it will connect a line between the two points.
-The cable can be up to 32 blocks long but a longer cable introduces signal loss.
+The cable can be up to 40 blocks long but a longer cable introduces signal loss (0.3% per block by default).
 
 Shift-click the antenna button in the radio's panel to unplug it.
 
@@ -90,11 +90,11 @@ For a link from tower A to tower B:
 
 ```
 reach = (term(A) + term(B)) x gain(A toward B) x gain(B toward A) x coax loss x obstruction x rain
-term  = horizon-factor (48) x sqrt(height + 0.25 x height of the base above sea level)
+term  = horizon-factor (55.2) x sqrt(height + 0.25 x height of the base above sea level)
 signal = 1 - (distance / reach)^2
 ```
 
-- **Height** follows the radio-horizon rule: four times the height gives twice the reach. Two 16-block dipole towers reach about 384 blocks, and two 36-block towers about 576. A tower on a hilltop gets part of its altitude counted too.
+- **Height** follows the radio-horizon rule: four times the height gives twice the reach. Two 16-block dipole towers reach about 442 blocks, and two 36-block towers about 662. A tower on a hilltop gets part of its altitude counted too.
 - A **yagi** with N elements has a forward gain of `1 + 0.25 x N` (3 elements: 1.75x), times 1.15 when the elements taper, and a backward gain of 0.35. More elements and a longer boom make the beam narrower. Two tapered 3-element yagis pointed at each other reach about 4x as far as dipoles.
 - A **yagi without directors** has a gain of 0.8 straight along its boom (both ways), falling to nothing side-on.
 - **Obstruction**: the straight line between the two antennas is walked block by block against the world's heightmaps. Every block of ground or buildings it passes through costs about 3% of the reach, and leaves cost less. A hill or mountain in the way blocks the link. Chunks along the path that aren't loaded are read in the background, without generating anything.
@@ -128,15 +128,15 @@ A portable radio is one that stays in your inventory and plays while it's in eit
 
 - **Talking:** by default it's **push-to-talk**: hold sneak and speak (your voice chat mic has to be on as usual). The panel can switch it to **open mic** or **receive only**.
 - **Listening:** what it receives plays straight into the holder's ears. Players within a few blocks hear it too (`portable-radio.speaker-range`).
-- **Range:** it counts as a small 3-block aerial at your eyes (`portable-radio.antenna-height`), with the same hill-top bonus and obstruction rules as towers. Two portable radios on open flat ground reach about 166 blocks; portable radio to a 16-block dipole tower, about 275. Climb a hill to reach further. Indoors or underground, the walls get in the way.
+- **Range:** it counts as a small 3-block aerial at your eyes (`portable-radio.antenna-height`), with the same hill-top bonus and obstruction rules as towers. Two portable radios on open flat ground reach about 191 blocks; portable radio to a 16-block dipole tower, about 316. Climb a hill to reach further. Indoors or underground, the walls get in the way.
 - **Status:** while you hold it, the bar above the hotbar shows the frequency and whether you're transmitting or who you're hearing (with signal strength). `portable-radio.action-bar` turns this off.
 - **Panel** (right-click while holding it):
   - tuning buttons, or click the frequency to type one in
   - mic mode and volume
   - an estimate of its range
-  - the same **Signal** button as a radio: it lists who you can hear on your frequency with signal bars, and clicking it **scans the whole band** for towers and portable radios on the air, marked `[Tower]`, `[Relay]`, `[Radio]` or `[Portable]`. Click a result to tune to it.
+  - the same **Signal** button as a radio: it lists who you can hear on your frequency with signal bars, and clicking it **scans the whole band** and lists in chat every station in reach on any frequency, without retuning, marked `[Tower]`, `[Relay]`, `[Radio]` or `[Portable]`. Each shows whether it is on the air or quiet; click a result to tune to it.
 - **Item:** its settings (frequency, volume, mic mode) are stored on the item, so it keeps them when stored or handed to someone else. Rename it in an anvil to set its call sign; otherwise others see it as "<your name>'s portable radio". It can't be placed as a block.
-- **Scans:** a station shows up as "on the air" for 15 seconds after it last transmitted, so a portable radio appears in scans while its holder is talking.
+- **Scans:** a station shows as "on the air" for 15 seconds after it last transmitted. A portable radio only appears while it is held.
 
 ## Commands
 

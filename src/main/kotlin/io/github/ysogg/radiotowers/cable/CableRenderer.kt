@@ -25,20 +25,34 @@ class CableRenderer(private val plugin: RadioTowersPlugin) {
 
     private val cables = HashMap<String, List<Segment>>()
 
-    /** Main thread, every couple of seconds: respawn missing segments in loaded chunks, drop cables that are gone. */
+    /**
+     * Main thread, every couple of seconds: respawn missing segments in loaded chunks, drop cables that are gone,
+     * and remove stray segments (from an earlier session or a lost reference) in the chunks cables pass through.
+     */
     fun tick() {
         val radios = plugin.store.radios().associateBy { it.id }
         cables.keys.filter { radios[it]?.cable == null }.forEach { remove(it) }
+        val chunks = HashMap<World, HashSet<Long>>()
         for (radio in radios.values) {
             if (radio.cable == null) continue
             val world = radio.world() ?: continue
             val segments = cables.getOrPut(radio.id) { layout(radio) }
             for (seg in segments) {
-                val existing = seg.entity?.let { world.getEntity(it) }
-                if (existing != null && existing.isValid) continue
                 val cx = seg.from.blockX shr 4; val cz = seg.from.blockZ shr 4
+                chunks.getOrPut(world) { HashSet() } += (cx.toLong() shl 32) or (cz.toLong() and 0xffffffffL)
+                if (seg.entity?.let { world.getEntity(it) } != null) continue
                 if (!world.isChunkLoaded(cx, cz)) continue
                 seg.entity = spawn(world, seg)
+            }
+        }
+        val live = cables.values.flatMapTo(HashSet()) { segs -> segs.mapNotNull { it.entity } }
+        for ((world, keys) in chunks) {
+            for (key in keys) {
+                val cx = (key shr 32).toInt(); val cz = key.toInt()
+                if (!world.isChunkLoaded(cx, cz)) continue
+                world.getChunkAt(cx, cz).entities
+                    .filter { it is BlockDisplay && TAG in it.scoreboardTags && it.uniqueId !in live }
+                    .forEach { it.remove() }
             }
         }
     }

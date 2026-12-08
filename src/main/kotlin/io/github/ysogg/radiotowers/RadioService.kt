@@ -10,7 +10,9 @@ import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import org.bukkit.util.BlockIterator
 import java.util.UUID
+import kotlin.math.roundToInt
 
 /** Placing, removing, tuning and wiring radios: the rules, shared by the listener, the menu and the command. */
 class RadioService(private val plugin: RadioTowersPlugin) {
@@ -27,8 +29,19 @@ class RadioService(private val plugin: RadioTowersPlugin) {
 
     /** The radio the player is looking at (within 6 blocks), else the last one they used. */
     fun target(p: Player): Radio? {
-        p.getTargetBlockExact(6)?.let { b -> radioAt(b)?.let { lastUsed[p.uniqueId] = it.id; return it } }
+        lookedAt(p)?.let { lastUsed[p.uniqueId] = it.id; return it }
         return lastUsed[p.uniqueId]?.let { store.radio(it) }
+    }
+
+    // Walks blocks instead of ray tracing: Cardboard's block ray trace throws.
+    private fun lookedAt(p: Player): Radio? {
+        val blocks = BlockIterator(p, 6)
+        while (blocks.hasNext()) {
+            val b = blocks.next()
+            radioAt(b)?.let { return it }
+            if (b.type.isSolid) return null
+        }
+        return null
     }
 
     private val lastUsed = HashMap<UUID, String>()
@@ -102,7 +115,7 @@ class RadioService(private val plugin: RadioTowersPlugin) {
 
     fun startFromRadio(p: Player, radio: Radio) {
         pending[p.uniqueId] = Pending.FromRadio(radio.id, System.currentTimeMillis() + 60_000)
-        Text.info(p, "Coax clipped to \"${radio.name}\". Now right-click the mast (bars, chain or a lightning rod of the tower).")
+        Text.info(p, "Coax clipped to \"${radio.name}\". Now right-click the mast (bars, chain, wall, fence or a lightning rod of the tower).")
     }
 
     fun startFromMast(p: Player, block: Block) {
@@ -115,11 +128,11 @@ class RadioService(private val plugin: RadioTowersPlugin) {
         clearPending(p)
         if (!canConfigure(p, radio)) { Text.error(p, "Only ${radio.ownerName} can wire this radio."); return false }
         if (mast.world.uid != radio.worldId) { Text.error(p, "The radio and the tower are in different worlds."); return false }
-        if (!AntennaScanner.isAttachable(mast)) { Text.error(p, "Clip the coax to the mast: bars, a chain or an upright lightning rod."); return false }
+        if (!AntennaScanner.isAttachable(mast)) { Text.error(p, "Clip the coax to the mast: bars, a chain, a wall, a fence or an upright lightning rod."); return false }
         val attach = BlockPos.of(mast)
-        val length = radio.pos.distance(attach)
+        val length = radio.pos.distance(attach).roundToInt()
         if (length > settings.cableMaxLength) {
-            Text.error(p, "That's ${"%.0f".format(length)} blocks; a coax run can be at most ${"%.0f".format(settings.cableMaxLength)}. Move the radio closer to the tower.")
+            Text.error(p, "That's $length blocks; a coax run can be at most ${"%.0f".format(settings.cableMaxLength)}. Move the radio closer to the tower.")
             return false
         }
         store.radioAttachedAt(radio.worldId, attach.x, attach.y, attach.z)?.takeIf { it.id != radio.id }?.let {

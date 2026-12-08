@@ -168,7 +168,7 @@ class RadioListener(private val plugin: RadioTowersPlugin) : Listener {
                     else service.connect(player, from, block)
                 }
                 AntennaScanner.isAttachable(block) -> service.startFromMast(player, block)
-                else -> Text.info(player, "Right-click a radio, then the mast of a tower (bars, chain or an upright lightning rod).")
+                else -> Text.info(player, "Right-click a radio, then the mast of a tower (bars, chain, wall, fence or an upright lightning rod).")
             }
             return
         }

@@ -3,6 +3,7 @@ package io.github.ysogg.radiotowers.antenna
 import io.github.ysogg.radiotowers.Settings
 import io.github.ysogg.radiotowers.data.BlockPos
 import org.bukkit.Material
+import org.bukkit.Tag
 import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -64,9 +65,9 @@ sealed interface ScanResult {
 
 /**
  * Recognises towers built from ordinary blocks:
- *  - the mast is a vertical column of bars or chains (iron or copper, any oxidation),
+ *  - the mast is a vertical column of bars or chains (iron or copper, any oxidation), walls or fences,
  *  - a vertical dipole is two upright lightning rods on top of the mast,
- *  - a yagi is a horizontal boom of bars or chains on the mast, either hanging off one side (`#=====`) or with the
+ *  - a yagi is a horizontal boom of mast blocks on the mast, either hanging off one side (`#=====`) or with the
  *    mast through it (`==#==`), carrying crosswise lightning-rod elements (flat or upright, the same number of rods
  *    each side of the boom). The widest element is the reflector at the back; the rest get shorter toward the
  *    front, and it beams toward the short end. Fewer than [Settings.yagiMinElements] elements means no
@@ -79,7 +80,7 @@ object AntennaScanner {
 
     fun isMast(type: Material): Boolean {
         val n = type.name
-        return type.isBlock && (n.endsWith("_BARS") || n == "CHAIN" || n.endsWith("_CHAIN"))
+        return type.isBlock && (n.endsWith("_BARS") || n == "CHAIN" || n.endsWith("_CHAIN") || Tag.WALLS.isTagged(type) || Tag.FENCES.isTagged(type))
     }
 
     fun isRod(type: Material): Boolean = type.isBlock && type.name.endsWith("LIGHTNING_ROD")
@@ -102,7 +103,7 @@ object AntennaScanner {
         return f == axis || f == axis.oppositeFace
     }
 
-    /** Boom blocks: bars or chains, or a lightning rod lying along the boom. */
+    /** Boom blocks: mast blocks, or a lightning rod lying along the boom. */
     private fun isBoomBlock(block: Block, axis: BlockFace) = isMast(block.type) || rodAlong(block, axis)
 
     private class Element(val offset: Int, val half: Int)
@@ -125,7 +126,7 @@ object AntennaScanner {
         var rodsOnTop = 0
         while (top - rodsOnTop >= bottom && isVerticalRod(world.getBlockAt(attach.x, top - rodsOnTop, attach.z))) rodsOnTop++
         val mastTop = top - rodsOnTop
-        if (mastTop < bottom) return ScanResult.Problem("There is no mast: build a column of iron or copper bars (or chains) first.")
+        if (mastTop < bottom) return ScanResult.Problem("There is no mast: build a column of bars, chains, walls or fences first.")
 
         val base = BlockPos(attach.x, bottom, attach.z)
 
@@ -165,7 +166,7 @@ object AntennaScanner {
         plain?.antenna?.let { return ScanResult.Found(it) }
         if (rodsOnTop == 1) return ScanResult.Problem("Half a dipole: put a second lightning rod on top of the first.")
         return ScanResult.Problem(
-            "The mast has no antenna: put two lightning rods on top (dipole), or a boom of bars across the mast " +
+            "The mast has no antenna: put two lightning rods on top (dipole), or a boom of mast blocks across the mast " +
                 "with ${settings.yagiMinElements}+ crosswise lightning-rod elements, shortest at the front (yagi)."
         )
     }

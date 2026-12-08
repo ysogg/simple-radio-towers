@@ -17,7 +17,7 @@ import org.bukkit.inventory.ItemStack
 
 /**
  * The "Signal" button shared by the radio and portable radio panels: who you can hear on your frequency, and a
- * scan of the whole band for anything on the air (towers and portable radios alike).
+ * scan of the whole band for every station in reach (towers and portable radios alike).
  */
 class SignalPanel(private val plugin: RadioTowersPlugin) {
 
@@ -35,8 +35,8 @@ class SignalPanel(private val plugin: RadioTowersPlugin) {
             lore += "${Text.bar(link.strength)} ${Text.percent(link.strength)} ${kindIcon(other)} ${other.label}$via${if (onAir) "  (on air)" else ""}" to
                 (if (onAir) NamedTextColor.GREEN else NamedTextColor.GRAY)
         }
-        lore += "Click to scan the band for towers and" to NamedTextColor.DARK_GRAY
-        lore += "portable radios that are on the air" to NamedTextColor.DARK_GRAY
+        lore += "Click to list every station in reach" to NamedTextColor.DARK_GRAY
+        lore += "on any frequency" to NamedTextColor.DARK_GRAY
         return ItemStack(Material.SPYGLASS).apply {
             editMeta {
                 it.displayName(Text.item("Signal", NamedTextColor.AQUA))
@@ -46,23 +46,26 @@ class SignalPanel(private val plugin: RadioTowersPlugin) {
     }
 
     /**
-     * Lists every radio and portable radio [here] could hear, on any frequency, that has been on the air recently.
+     * Lists in chat every radio and portable radio [here] could hear, on any frequency, without retuning.
      * [tuneCommand] is the command a result runs when clicked, given the frequency in MHz.
      */
     fun scan(p: Player, here: Transceiver, tuneCommand: (String) -> String) {
         val found = everyone()
-            .filter { it.id != here.id && it.worldId == here.worldId && plugin.audio.isOnAir(it.id) }
+            .filter { it.id != here.id && it.worldId == here.worldId }
             .mapNotNull { other -> plugin.propagation.report(here, other)?.takeIf { it.strength > 0 }?.let { other to it } }
             .sortedWith(compareBy({ it.first.frequencyKhz }, { -it.second.strength }))
         Text.info(p, "Scanning the band from ${here.label}...")
         if (found.isEmpty()) {
-            return Text.info(p, "Nothing on the air within reach. Try higher ground, a taller tower, or a yagi pointed at the station.")
+            return Text.info(p, "No stations within reach. Try higher ground, a taller tower, or a yagi pointed at the station.")
         }
         for ((other, report) in found) {
             val mhz = Settings.formatMhz(other.frequencyKhz)
+            val status = if (plugin.audio.isOnAir(other.id)) Component.text("  on air", NamedTextColor.GREEN)
+                else Component.text("  quiet", NamedTextColor.GRAY)
             val line = Component.text(" [$mhz] ", NamedTextColor.YELLOW)
                 .append(Component.text("${kindIcon(other)} ${other.label}", NamedTextColor.WHITE))
                 .append(Component.text("  ${Text.bar(report.strength)} ${Text.percent(report.strength)}", NamedTextColor.GREEN))
+                .append(status)
                 .append(Component.text("  ${report.distance.toInt()} blocks${if (other.frequencyKhz == here.frequencyKhz) "  (tuned in)" else ""}", NamedTextColor.DARK_GRAY))
                 .clickEvent(ClickEvent.runCommand(tuneCommand(mhz.removeSuffix(" MHz"))))
                 .hoverEvent(HoverEvent.showText(Component.text("Click to tune to $mhz")))

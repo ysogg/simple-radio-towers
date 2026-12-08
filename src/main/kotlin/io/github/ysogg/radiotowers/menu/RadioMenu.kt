@@ -27,7 +27,9 @@ class RadioMenu(private val plugin: RadioTowersPlugin) : Listener {
 
     fun open(p: Player, radio: Radio) {
         val holder = Holder(radio.id)
-        val inv = Bukkit.createInventory(holder, 45, Component.text("${radio.name} - ${Settings.formatMhz(radio.frequencyKhz)}"))
+        // String title: Cardboard returns null for the Component overload.
+        @Suppress("DEPRECATION")
+        val inv = Bukkit.createInventory(holder, 45, "${radio.name} - ${Settings.formatMhz(radio.frequencyKhz)}")
         holder.inv = inv
         render(inv, radio)
         p.openInventory(inv)
@@ -141,9 +143,9 @@ class RadioMenu(private val plugin: RadioTowersPlugin) : Listener {
                 Material.LIGHTNING_ROD, "No antenna", NamedTextColor.RED,
                 "Hears only radios a few blocks away." to NamedTextColor.GRAY,
                 "Build a tower and wire it with a Coax Cable:" to NamedTextColor.GRAY,
-                " - mast: a column of iron/copper bars or chains" to NamedTextColor.DARK_GRAY,
+                " - mast: a column of bars, chains, walls or fences" to NamedTextColor.DARK_GRAY,
                 " - dipole: two lightning rods on top" to NamedTextColor.DARK_GRAY,
-                " - yagi: a boom of bars with ${plugin.settings.yagiMinElements}+ crosswise rod" to NamedTextColor.DARK_GRAY,
+                " - yagi: a boom of mast blocks with ${plugin.settings.yagiMinElements}+ crosswise rod" to NamedTextColor.DARK_GRAY,
                 "   elements, getting shorter toward the front" to NamedTextColor.DARK_GRAY,
             )
             a == null -> icon(

@@ -40,7 +40,7 @@ portable-radio:
   # textures.minecraft.net hash for the item. Default: a handheld radio head from the public-domain head database.
   head-texture: "7243bebf61cc5c4ae45387521fc37fead106cd0be780115b8ae790af8db8b3c0"
   # A portable radio counts as a tower this tall, at the holder's eyes (and gets the hill-top bonus like towers do).
-  # 3 => 48 x sqrt(3) = ~83 blocks of reach share: two portable radios on flat open ground hear each other at ~166 blocks.
+  # 3 => 55.2 x sqrt(3) = ~96 blocks of reach share: two portable radios on flat open ground hear each other at ~191 blocks.
   antenna-height: 3
   # How far other players nearby can hear a portable radio's speaker. The holder always hears it.
   # 0 = only the holder hears it.
@@ -63,16 +63,16 @@ antenna:
 
 cable:
   # Longest coax run from radio to mast, in blocks.
-  max-length: 32
-  # Signal lost per block of coax (0.004 = 0.4%, so a 32-block run keeps ~87%).
-  loss-per-block: 0.004
+  max-length: 40
+  # Signal lost per block of coax (0.003 = 0.3%, so a 40-block run keeps 88%).
+  loss-per-block: 0.003
 
 propagation:
   # How often links are worked out (seconds). Towers are re-checked only when blocks around them change.
   update-seconds: 5
   # Each end of a link contributes horizon-factor x sqrt(tower height) blocks of reach (the radio-horizon rule).
-  # Two 16-block dipole towers: 48 x 4 + 48 x 4 = 384 blocks.
-  horizon-factor: 48
+  # Two 16-block dipole towers: 55.2 x 4 + 55.2 x 4 = ~442 blocks.
+  horizon-factor: 55.2
   # Height above sea level counts this much toward tower height, so hill-top towers reach further.
   elevation-weight: 0.25
   # Reach of a radio with no antenna wired up (it can still hear another radio right next to it).

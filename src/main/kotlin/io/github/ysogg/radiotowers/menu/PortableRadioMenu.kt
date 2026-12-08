@@ -5,7 +5,6 @@ import io.github.ysogg.radiotowers.Settings
 import io.github.ysogg.radiotowers.Text
 import io.github.ysogg.radiotowers.portable.MicMode
 import io.github.ysogg.radiotowers.portable.PortableRadio
-import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -30,7 +29,9 @@ class PortableRadioMenu(private val plugin: RadioTowersPlugin) : Listener {
 
     fun open(p: Player, portableRadio: PortableRadio) {
         val holder = Holder(portableRadio.id)
-        val inv = Bukkit.createInventory(holder, 27, Component.text("${portableRadio.name} - ${Settings.formatMhz(portableRadio.frequencyKhz)}"))
+        // String title: Cardboard returns null for the Component overload.
+        @Suppress("DEPRECATION")
+        val inv = Bukkit.createInventory(holder, 27, "${portableRadio.name} - ${Settings.formatMhz(portableRadio.frequencyKhz)}")
         holder.inv = inv
         render(inv, portableRadio)
         p.openInventory(inv)
